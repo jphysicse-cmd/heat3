@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>[중1 과학] 물질에 따른 열전도 비교 시뮬레이션</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        * {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+        }
+        .canvas-container {
+            position: relative;
+            width: 100%;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 110px;
+            background-color: #1e293b;
+            border-radius: 0.5rem;
+        }
+        /* Custom scrollbar for lab selection */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-indigo-700 text-white shadow-md py-4 px-6">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-fire-flame-curved text-amber-400 text-3xl"></i>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold">[중1 과학] 물질에 따른 열전도 비교 시뮬레이션</h1>
+                    <p class="text-indigo-200 text-xs md:text-sm">입자 모형과 시침핀 실험으로 알아보는 열의 이동(전도)</p>
+                </div>
+            </div>
+            
+            <div class="flex gap-2">
+                <button onclick="openNoticeModal()" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold px-3 py-2 rounded-lg text-sm flex items-center gap-1.5 transition shadow">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>주의사항 및 안내</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto w-full p-4 md:p-6 flex-grow flex flex-col gap-6">
+
+        <!-- Navigation Tabs -->
+        <div class="bg-white p-2 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-2">
+            <button id="tab-basic" onclick="switchLabMode('basic')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-lg font-bold text-sm transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow">
+                <i class="fa-solid fa-flask"></i>
+                <span>기본 실험실 (3종)</span>
+            </button>
+            <button id="tab-advanced" onclick="switchLabMode('advanced')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-lg font-bold text-sm transition flex items-center justify-center gap-2 bg-slate-100 text-slate-600 hover:bg-slate-200">
+                <i class="fa-solid fa-vial-virus"></i>
+                <span>심화 실험실 (8종)</span>
+            </button>
+            <button id="tab-quiz" onclick="switchLabMode('quiz')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-lg font-bold text-sm transition flex items-center justify-center gap-2 bg-slate-100 text-slate-600 hover:bg-slate-200">
+                <i class="fa-solid fa-lightbulb"></i>
+                <span>일상 탐구 & 개념 정리</span>
+            </button>
+        </div>
+
+        <!-- LAB VIEW SECTION -->
+        <div id="lab-section" class="flex flex-col gap-6">
+
+            <!-- Control Bar -->
+            <div class="bg-white p-4 md:p-5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                
+                <!-- Action Buttons -->
+                <div class="flex items-center gap-3">
+                    <button id="btn-toggle-heat" onclick="toggleHeating()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-2.5 rounded-xl shadow flex items-center gap-2 transition text-base">
+                        <i id="icon-heat" class="fa-solid fa-fire"></i>
+                        <span id="text-heat">가열 시작</span>
+                    </button>
+                    <button onclick="resetLab()" class="bg-slate-600 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl shadow flex items-center gap-2 transition text-sm">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>초기화</span>
+                    </button>
+                </div>
+
+                <!-- Stopwatch & Display Options -->
+                <div class="flex flex-wrap items-center gap-4 text-sm font-medium">
+                    <!-- Timer -->
+                    <div class="bg-slate-900 text-emerald-400 font-mono px-3.5 py-1.5 rounded-lg text-lg flex items-center gap-2 border border-slate-700 shadow-inner">
+                        <i class="fa-regular fa-clock text-xs text-slate-400"></i>
+                        <span id="stopwatch">00:00.0</span>
+                    </div>
+
+                    <!-- Display Options Toggles -->
+                    <div class="flex items-center gap-3 bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none text-xs md:text-sm font-semibold text-slate-700">
+                            <input type="checkbox" id="chk-particles" checked onchange="renderAll()" class="w-4 h-4 accent-indigo-600 rounded">
+                            <span>입자 모형</span>
+                        </label>
+                        <div class="h-4 w-[1px] bg-slate-300"></div>
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none text-xs md:text-sm font-semibold text-slate-700">
+                            <input type="checkbox" id="chk-pins" checked onchange="renderAll()" class="w-4 h-4 accent-amber-600 rounded">
+                            <span>촛농과 시침핀</span>
+                        </label>
+                    </div>
+
+                    <!-- Heating Power -->
+                    <div class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                        <span class="text-xs text-slate-500 font-bold">불꽃 세기:</span>
+                        <select id="select-flame" onchange="changeFlamePower()" class="bg-white border border-slate-300 rounded px-2 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option value="1">약하게</option>
+                            <option value="2" selected>보통</option>
+                            <option value="3">강하게</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Simulation Canvas Area -->
+            <div id="rods-container" class="flex flex-col gap-4">
+                <!-- Rods will be dynamically injected via JavaScript -->
+            </div>
+
+            <!-- Legend & Color Guide -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap justify-between items-center text-xs md:text-sm gap-3">
+                <div class="flex items-center gap-4 flex-wrap">
+                    <span class="font-bold text-slate-700">온도 범주:</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 rounded bg-sky-500 border border-slate-300 inline-block"></span>
+                        <span>차가움 (20°C)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 rounded bg-amber-400 border border-slate-300 inline-block"></span>
+                        <span>따뜻함 (50°C~100°C)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 rounded bg-rose-600 border border-slate-300 inline-block"></span>
+                        <span>뜨거움 (150°C 이상)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- QUIZ & CONCEPT SECTION -->
+        <div id="quiz-section" class="hidden flex-col gap-6">
+            
+            <!-- 1. Key Concept Summary Card -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-graduation-cap text-indigo-600"></i>
+                    <span>[중1 과학] 열의 이동(전도) 핵심 정리</span>
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                    <div class="bg-indigo-50 border-l-4 border-indigo-600 p-4 rounded-r-lg">
+                        <h3 class="font-bold text-indigo-900 mb-1">1. 열전도(Conduction)란?</h3>
+                        <p class="text-xs md:text-sm text-indigo-800 leading-relaxed">
+                            물질을 이루는 <strong>입자의 진동</strong>이 이웃한 입자에 순차적으로 전달되면서 열에너지가 이동하는 현상입니다. 주로 <strong>고체 물질</strong>에서 열이 이동하는 주된 방식입니다.
+                        </p>
+                    </div>
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
+                        <h3 class="font-bold text-amber-900 mb-1">2. 금속 vs 부도체</h3>
+                        <p class="text-xs md:text-sm text-amber-800 leading-relaxed">
+                            <strong>금속:</strong> 은, 구리, 알루미늄, 철 등 열을 매우 빠르게 잘 전하는 물질<br>
+                            <strong>부도체:</strong> 유리, 나무, 플라스틱, 스티로폼 등 열을 전하는 속도가 매우 느린 물질
+                        </p>
+                    </div>
+                    <div class="bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-lg">
+                        <h3 class="font-bold text-emerald-900 mb-1">3. 입자 모형으로 이해하기</h3>
+                        <p class="text-xs md:text-sm text-emerald-800 leading-relaxed">
+                            가열된 부분의 입자는 <strong>활발하게 진동</strong>하기 시작합니다. 제자리에서 흔들리며 옆 입자와 부딪혀 진동 에너지를 전해줍니다. (입자 자체가 직접 먼 거리로 이동하지 않습니다!)
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Real-life Inquiry Cards -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-house-chimney text-emerald-600"></i>
+                    <span>일상 속 열전도 현상 생각하기</span>
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Card 1 -->
+                    <div class="border border-slate-200 rounded-xl p-4 hover:shadow-md transition bg-slate-50 flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center font-bold mb-3">
+                                <i class="fa-solid fa-utensils"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 mb-1 text-sm md:text-base">조리 도구의 비밀</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                냄비나 프라이팬의 몸통은 <strong>금속</strong>으로 만들고, 손잡이는 <strong>나무나 플라스틱(부도체)</strong>으로 만드는 이유는 무엇일까요?
+                            </p>
+                        </div>
+                        <details class="text-xs mt-2">
+                            <summary class="font-semibold text-indigo-600 cursor-pointer hover:underline">정답 및 설명 보기</summary>
+                            <p class="mt-2 text-slate-700 bg-white p-2.5 rounded border border-slate-200 leading-relaxed">
+                                몸통은 열을 잘 전하는 금속으로 만들어 음식을 빠르게 익히고, 손잡이는 열이 잘 전달되지 않는 부도체로 만들어 손 데임을 방지합니다!
+                            </p>
+                        </details>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="border border-slate-200 rounded-xl p-4 hover:shadow-md transition bg-slate-50 flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mb-3">
+                                <i class="fa-solid fa-snowflake"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 mb-1 text-sm md:text-base">겨울철 벤치 체감 온도</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                동일한 -5°C 날씨에 있는 나무 의자와 철제 의자 중, 왜 철제 의자에 앉을 때만 엉덩이가 순식간에 차가워질까요?
+                            </p>
+                        </div>
+                        <details class="text-xs mt-2">
+                            <summary class="font-semibold text-indigo-600 cursor-pointer hover:underline">정답 및 설명 보기</summary>
+                            <p class="mt-2 text-slate-700 bg-white p-2.5 rounded border border-slate-200 leading-relaxed">
+                                두 의자의 실제 온도는 -5°C로 완벽히 같지만, 입자가 빽빽한 철제 의자가 우리 피부의 체온을 훨씬 빠르고 대량으로 빼앗아가기(전도) 때문입니다!
+                            </p>
+                        </details>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="border border-slate-200 rounded-xl p-4 hover:shadow-md transition bg-slate-50 flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center font-bold mb-3">
+                                <i class="fa-solid fa-box"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 mb-1 text-sm md:text-base">스티로폼 상자의 역할</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                아이스박스나 택배 스티로폼 상자는 얼음이 녹지 않도록 유지해 줍니다. 스티로폼은 냉기를 보관하는 걸까요?
+                            </p>
+                        </div>
+                        <details class="text-xs mt-2">
+                            <summary class="font-semibold text-indigo-600 cursor-pointer hover:underline">정답 및 설명 보기</summary>
+                            <p class="mt-2 text-slate-700 bg-white p-2.5 rounded border border-slate-200 leading-relaxed">
+                                냉기를 만들어내는 것이 아니라, 부도체인 스티로폼 내부의 수많은 공기층이 외부의 바깥 열이 내부로 전달되는 것(전도)을 막아주기 때문입니다!
+                            </p>
+                        </details>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="border border-slate-200 rounded-xl p-4 hover:shadow-md transition bg-slate-50 flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold mb-3">
+                                <i class="fa-solid fa-shirt"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 mb-1 text-sm md:text-base">겨울철 옷 겹쳐 입기</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                두꺼운 옷 한 벌보다 얇은 옷을 여러 겹 겹쳐 입는 것이 겨울에 훨씬 따뜻한 과학적 이유는 무엇일까요?
+                            </p>
+                        </div>
+                        <details class="text-xs mt-2">
+                            <summary class="font-semibold text-indigo-600 cursor-pointer hover:underline">정답 및 설명 보기</summary>
+                            <p class="mt-2 text-slate-700 bg-white p-2.5 rounded border border-slate-200 leading-relaxed">
+                                얇은 옷 사이에 형성되는 공기층이 대표적인 부도체 역할을 하여 몸 안의 체온이 바깥으로 빠져나가는 열전도를 효과적으로 차단해 줍니다!
+                            </p>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Self-Check Quiz -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-question text-indigo-600"></i>
+                    <span>개념 확인 OX 퀴즈</span>
+                </h2>
+
+                <div class="space-y-4">
+                    <!-- Q1 -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                        <div>
+                            <span class="font-bold text-indigo-600 text-sm mr-2">Q1.</span>
+                            <span class="text-sm text-slate-800 font-medium">고체 물질에서 열이 전달될 때, 물질을 이루는 입자가 직접 열을 가지고 이동한다.</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="checkOxAnswer(1, 'O')" class="px-3 py-1.5 bg-white hover:bg-indigo-50 border border-slate-300 rounded-lg text-sm font-bold text-slate-700 transition">O</button>
+                            <button onclick="checkOxAnswer(1, 'X')" class="px-3 py-1.5 bg-white hover:bg-indigo-50 border border-slate-300 rounded-lg text-sm font-bold text-slate-700 transition">X</button>
+                            <span id="ox-feedback-1" class="text-xs font-bold px-2 py-1 rounded hidden"></span>
+                        </div>
+                    </div>
+
+                    <!-- Q2 -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                        <div>
+                            <span class="font-bold text-indigo-600 text-sm mr-2">Q2.</span>
+                            <span class="text-sm text-slate-800 font-medium">금속은 유리나 나무 같은 부도체보다 열전도율이 커서 열을 빠르게 잘 전한다.</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="checkOxAnswer(2, 'O')" class="px-3 py-1.5 bg-white hover:bg-indigo-50 border border-slate-300 rounded-lg text-sm font-bold text-slate-700 transition">O</button>
+                            <button onclick="checkOxAnswer(2, 'X')" class="px-3 py-1.5 bg-white hover:bg-indigo-50 border border-slate-300 rounded-lg text-sm font-bold text-slate-700 transition">X</button>
+                            <span id="ox-feedback-2" class="text-xs font-bold px-2 py-1 rounded hidden"></span>
+                        </div>
+                    </div>
+
+                    <!-- Q3 -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                        <div>
+                            <span class="font-bold text-indigo-600 text-sm mr-2">Q3.</span>
+                            <span class="text-sm text-slate-800 font-medium">동일한 추운 날씨에 놓인 철제 의자가 나무 의자보다 실제 온도가 훨씬 낮다.</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="checkOxAnswer(3, 'O')" class="px-3 py-1.5 bg-white hover:bg-indigo-50 border border-slate-300 rounded-lg text-sm font-bold text-slate-700 transition">O</button>
+                            <button onclick="checkOxAnswer(3, 'X')" class="px-3 py-1.5 bg-white hover:bg-indigo-50 border border-slate-300 rounded-lg text-sm font-bold text-slate-700 transition">X</button>
+                            <span id="ox-feedback-3" class="text-xs font-bold px-2 py-1 rounded hidden"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- NOTICE / INSTRUCTIONS MODAL -->
+    <div id="notice-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 flex flex-col gap-5 max-h-[90vh] overflow-y-auto">
+            
+            <div class="flex justify-between items-center border-b pb-3">
+                <div class="flex items-center gap-2 text-amber-600">
+                    <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                    <h2 class="text-lg font-bold text-slate-800">실험 전 주의사항 및 관찰 안내</h2>
+                </div>
+                <button onclick="closeNoticeModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold p-1">&times;</button>
+            </div>
+
+            <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+                <div class="bg-rose-50 border-l-4 border-rose-500 p-3 rounded-r-lg">
+                    <h3 class="font-bold text-rose-900 flex items-center gap-1.5 mb-1">
+                        <i class="fa-solid fa-fire-extinguisher"></i>
+                        <span>1. 실제 실험 시 안전 주의사항</span>
+                    </h3>
+                    <p class="text-xs text-rose-800">
+                        본 시뮬레이션은 안전한 디지털 관찰 환경입니다. 실제 교실 실험에서 알코올램프와 스탠드를 사용할 때는 <strong>화상, 머리카락 감기, 화재</strong>에 각별히 주의해야 합니다.
+                    </p>
+                </div>
+
+                <div class="bg-indigo-50 border-l-4 border-indigo-500 p-3 rounded-r-lg">
+                    <h3 class="font-bold text-indigo-900 flex items-center gap-1.5 mb-1">
+                        <i class="fa-solid fa-microscope"></i>
+                        <span>2. 입자 관찰 팁 (중1 과학 핵심)</span>
+                    </h3>
+                    <p class="text-xs text-indigo-800">
+                        열전도는 물질 속 <strong>입자의 진동</strong>이 옆 입자로 전해지는 과정입니다. 가열 버튼을 누른 후 입자가 어떻게 진동하면서 옆으로 열을 넘겨주는지 유심히 관찰해 보세요!
+                    </p>
+                </div>
+
+                <div class="bg-amber-50 border-l-4 border-amber-500 p-3 rounded-r-lg">
+                    <h3 class="font-bold text-amber-900 flex items-center gap-1.5 mb-1">
+                        <i class="fa-solid fa-equals"></i>
+                        <span>3. 시작 온도 조건의 통제</span>
+                    </h3>
+                    <p class="text-xs text-amber-800">
+                        모든 물질의 시작 온도는 **20.0°C**로 동일하게 설정되어 있습니다. 같은 온도에 있더라도 물질의 종류에 따라 열을 전하는 속도가 크게 다릅니다.
+                    </p>
+                </div>
+
+                <div class="bg-slate-100 p-3 rounded-lg text-xs text-slate-600">
+                    <strong>💡 심화 실험실 팁:</strong> 은, 구리, 알루미늄, 철 등 다양한 금속 사이의 전도율 차이와 유리, 나무, 플라스틱, 스티로폼 등 부도체의 전도 특성을 직접 비교해 보세요.
+                </div>
+            </div>
+
+            <div class="pt-2 border-t flex justify-end">
+                <button onclick="closeNoticeModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition text-sm">
+                    확인했습니다 (실험 시작)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Material Database with actual relative thermal conductivity factors (scaled for interactive classroom viewing)
+        // Actual conductivities in W/m*K: Silver(429), Copper(401), Aluminum(237), Iron(80), Glass(1.1), Wood(0.15), Plastic(0.2), Styrofoam(0.03)
+        const MATERIAL_DB = {
+            silver: { name: "은 (Silver)", conductivity: 4.29, color: "#cbd5e1", type: "metal" },
+            copper: { name: "구리 (Copper)", conductivity: 4.01, color: "#fb923c", type: "metal" },
+            aluminum: { name: "알루미늄 (Aluminum)", conductivity: 2.37, color: "#94a3b8", type: "metal" },
+            iron: { name: "철 (Iron)", conductivity: 0.80, color: "#64748b", type: "metal" },
+            glass: { name: "유리 (Glass)", conductivity: 0.08, color: "#38bdf8", type: "nonmetal" },
+            wood: { name: "나무 (Wood)", conductivity: 0.02, color: "#a16207", type: "nonmetal" },
+            plastic: { name: "플라스틱 (Plastic)", conductivity: 0.025, color: "#ec4899", type: "nonmetal" },
+            styrofoam: { name: "스티로폼 (Styrofoam)", conductivity: 0.005, color: "#f8fafc", type: "nonmetal" }
+        };
+
+        const BASIC_LAB_KEYS = ['copper', 'iron', 'glass'];
+        const ADVANCED_LAB_KEYS = ['silver', 'copper', 'aluminum', 'iron', 'glass', 'wood', 'plastic', 'styrofoam'];
+
+        let currentMode = 'basic'; // 'basic', 'advanced', 'quiz'
+        let isHeating = false;
+        let flamePower = 2; // 1, 2, 3 multiplier
+        let startTime = null;
+        let elapsedTime = 0; // in milliseconds
+        let animationFrameId = null;
+
+        // Rod Simulation State
+        let activeRods = [];
+
+        const NUM_SECTIONS = 30; // Horizontal discretization
+        const BASE_TEMP = 20.0;
+        const HEAT_SOURCE_TEMP = 350.0; // Left heat source
+
+        function createRodModel(key) {
+            const mat = MATERIAL_DB[key];
+            const temps = new Array(NUM_SECTIONS).fill(BASE_TEMP);
+            
+            // 4 Pins placed at 25%, 45%, 65%, 85% rod length
+            const pins = [
+                { posIndex: Math.floor(NUM_SECTIONS * 0.25), fallen: false, fallProgress: 0 },
+                { posIndex: Math.floor(NUM_SECTIONS * 0.45), fallen: false, fallProgress: 0 },
+                { posIndex: Math.floor(NUM_SECTIONS * 0.65), fallen: false, fallProgress: 0 },
+                { posIndex: Math.floor(NUM_SECTIONS * 0.85), fallen: false, fallProgress: 0 }
+            ];
+
+            return {
+                key: key,
+                name: mat.name,
+                conductivity: mat.conductivity,
+                color: mat.color,
+                type: mat.type,
+                temps: temps,
+                pins: pins
+            };
+        }
+
+        function initLabRods() {
+            const keys = (currentMode === 'basic') ? BASIC_LAB_KEYS : ADVANCED_LAB_KEYS;
+            activeRods = keys.map(key => createRodModel(key));
+            buildRodUI();
+        }
+
+        function buildRodUI() {
+            const container = document.getElementById('rods-container');
+            container.innerHTML = '';
+
+            activeRods.forEach((rod, index) => {
+                const rodDiv = document.createElement('div');
+                rodDiv.className = "bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row items-stretch md:items-center gap-4";
+
+                rodDiv.innerHTML = `
+                    <div class="w-full md:w-44 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800 text-sm md:text-base">${rod.name}</span>
+                            <span class="text-xs px-2 py-0.5 rounded ${rod.type === 'metal' ? 'bg-amber-100 text-amber-800 font-semibold' : 'bg-slate-100 text-slate-600'}">
+                                ${rod.type === 'metal' ? '금속' : '부도체'}
+                            </span>
+                        </div>
+                        <div class="mt-2 text-xs text-slate-500 flex justify-between">
+                            <span>끝부분 온도:</span>
+                            <span id="temp-end-${index}" class="font-mono font-bold text-rose-600">20.0 °C</span>
+                        </div>
+                    </div>
+                    <div class="flex-grow canvas-container">
+                        <canvas id="canvas-rod-${index}" height="100"></canvas>
+                    </div>
+                `;
+
+                container.appendChild(rodDiv);
+            });
+
+            // Resize and draw initial frames
+            setTimeout(() => {
+                resizeCanvases();
+                renderAll();
+            }, 50);
+        }
+
+        function resizeCanvases() {
+            activeRods.forEach((_, index) => {
+                const canvas = document.getElementById(`canvas-rod-${index}`);
+                if (canvas) {
+                    const rect = canvas.parentElement.getBoundingClientRect();
+                    canvas.width = rect.width || 600;
+                }
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvases();
+            renderAll();
+        });
+
+        function updatePhysics(dt) {
+            const showParticles = document.getElementById('chk-particles').checked;
+
+            activeRods.forEach((rod, rodIdx) => {
+                // 1. Heat source applied to left section (index 0) - Speed up conduction
+                if (isHeating) {
+                    const heatInput = (HEAT_SOURCE_TEMP - rod.temps[0]) * 0.18 * flamePower;
+                    rod.temps[0] += heatInput * dt;
+                }
+
+                // 2. Heat Conduction along rod sections (1D Finite Difference) - Speed up diffusion rate
+                const newTemps = [...rod.temps];
+                const alpha = rod.conductivity * 0.28; // Increased for faster conduction speed
+
+                for (let i = 0; i < NUM_SECTIONS; i++) {
+                    const prevTemp = (i === 0) ? rod.temps[0] : rod.temps[i - 1];
+                    const nextTemp = (i === NUM_SECTIONS - 1) ? rod.temps[NUM_SECTIONS - 1] : rod.temps[i + 1];
+
+                    // Thermal conduction equation dT/dt = alpha * d^2T/dx^2
+                    const conduction = alpha * (prevTemp + nextTemp - 2 * rod.temps[i]);
+                    // Minor heat loss to air
+                    const cooling = (rod.temps[i] - BASE_TEMP) * 0.0015;
+
+                    newTemps[i] += (conduction - cooling) * dt;
+                }
+
+                rod.temps = newTemps;
+
+                // 3. Update Wax & Pins (wax melts at ~55°C) - Faster, smooth fall
+                rod.pins.forEach(pin => {
+                    const posTemp = rod.temps[pin.posIndex];
+                    if (posTemp >= 55.0 && !pin.fallen) {
+                        pin.fallProgress += dt * 6.0; // Faster falling response
+                        if (pin.fallProgress >= 1.0) {
+                            pin.fallProgress = 1.0;
+                            pin.fallen = true;
+                        }
+                    }
+                });
+
+                // Update UI End Temp
+                const endTempElem = document.getElementById(`temp-end-${rodIdx}`);
+                if (endTempElem) {
+                    endTempElem.innerText = `${rod.temps[NUM_SECTIONS - 1].toFixed(1)} °C`;
+                }
+            });
+        }
+
+        function renderRod(rod, index) {
+            const canvas = document.getElementById(`canvas-rod-${index}`);
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const showParticles = document.getElementById('chk-particles').checked;
+            const showPins = document.getElementById('chk-pins').checked;
+
+            const paddingX = 40;
+            const rodY = h / 2 - 10;
+            const rodHeight = 22;
+            const rodWidth = w - paddingX * 2;
+            const sectionWidth = rodWidth / NUM_SECTIONS;
+
+            // --- A. Draw Heat Flame (Left End) ---
+            if (isHeating) {
+                const flameX = paddingX - 15;
+                const flameY = rodY + rodHeight / 2 + 10;
+                
+                // Animated Flame
+                ctx.save();
+                const flameOffset = (Math.random() - 0.5) * 3;
+                ctx.fillStyle = "#f97316";
+                ctx.beginPath();
+                ctx.arc(flameX, flameY + flameOffset, 12, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#facc15";
+                ctx.beginPath();
+                ctx.arc(flameX, flameY - 4 + flameOffset, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // --- B. Draw Main Rod Sections ---
+            for (let i = 0; i < NUM_SECTIONS; i++) {
+                const x = paddingX + i * sectionWidth;
+                const temp = rod.temps[i];
+
+                // Temperature Color Gradient Interpolation
+                ctx.fillStyle = getTemperatureColor(temp);
+                ctx.fillRect(x, rodY, sectionWidth + 0.5, rodHeight);
+            }
+
+            // Rod Outline & Texture
+            ctx.strokeStyle = "rgba(255,255,255,0.2)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(paddingX, rodY, rodWidth, rodHeight);
+
+            // --- C. Particle Model Overlay ---
+            if (showParticles) {
+                const rows = 2;
+                const cols = NUM_SECTIONS;
+
+                for (let c = 0; c < cols; c++) {
+                    const temp = rod.temps[c];
+                    // Vibration amplitude proportional to (Temp - 20)
+                    const vibAmplitude = Math.min((temp - BASE_TEMP) * 0.04, 3.5);
+
+                    for (let r = 0; r < rows; r++) {
+                        const baseX = paddingX + (c + 0.5) * sectionWidth;
+                        const baseY = rodY + (r === 0 ? 6 : 16);
+
+                        const jitterX = (Math.random() - 0.5) * vibAmplitude;
+                        const jitterY = (Math.random() - 0.5) * vibAmplitude;
+
+                        ctx.fillStyle = "#ffffff";
+                        ctx.beginPath();
+                        ctx.arc(baseX + jitterX, baseY + jitterY, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // --- D. Wax and Matchstick/Pins ---
+            if (showPins) {
+                rod.pins.forEach((pin, pinIndex) => {
+                    const pinX = paddingX + (pin.posIndex + 0.5) * sectionWidth;
+                    const waxY = rodY - 1;
+                    const posTemp = rod.temps[pin.posIndex];
+
+                    // Draw Wax Drop (Larger & clearer status color change)
+                    ctx.save();
+                    if (posTemp >= 55.0) {
+                        // Melted wax (Amber/yellow translucent)
+                        ctx.fillStyle = "#facc15";
+                        ctx.beginPath();
+                        ctx.ellipse(pinX, waxY + 3, 7, 3, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        // Solid white wax dome
+                        ctx.fillStyle = "#f8fafc";
+                        ctx.strokeStyle = "#cbd5e1";
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.arc(pinX, waxY, 6, Math.PI, 0, false);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+
+                    // Draw Pin with bold colors and distinct drop animation
+                    ctx.save();
+                    let pinOffsetY = 0;
+                    let pinAngle = 0;
+
+                    if (pin.fallProgress > 0) {
+                        // Falls straight down and tilts over
+                        pinOffsetY = pin.fallProgress * 38;
+                        pinAngle = pin.fallProgress * (Math.PI * 0.55); // Rotates down completely
+                    }
+
+                    ctx.translate(pinX, waxY - 2 + pinOffsetY);
+                    ctx.rotate(pinAngle);
+
+                    // Pin Shaft (Dark metallic silver, thicker)
+                    ctx.strokeStyle = "#475569";
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(0, -24);
+                    ctx.stroke();
+
+                    // Inner highlight line for metallic feel
+                    ctx.strokeStyle = "#cbd5e1";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(-0.5, 0);
+                    ctx.lineTo(-0.5, -24);
+                    ctx.stroke();
+
+                    // Pin Head (Vivid red sphere with highlight)
+                    ctx.fillStyle = "#dc2626";
+                    ctx.beginPath();
+                    ctx.arc(0, -25, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Pin head shiny dot
+                    ctx.fillStyle = "#fef08a";
+                    ctx.beginPath();
+                    ctx.arc(-1.5, -26.5, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
+
+                    // Status Badge if Fallen
+                    if (pin.fallen) {
+                        ctx.save();
+                        ctx.fillStyle = "#ef4444";
+                        ctx.font = "bold 10px Pretendard, sans-serif";
+                        ctx.textAlign = "center";
+                        ctx.fillText("FALLEN!", pinX, rodY + rodHeight + 22);
+                        ctx.restore();
+                    }
+                });
+            }
+        }
+
+        function getTemperatureColor(temp) {
+            // Normalize temp from 20°C to 250°C -> ratio [0, 1]
+            const ratio = Math.min(Math.max((temp - BASE_TEMP) / 200, 0), 1);
+
+            let r, g, b;
+            if (ratio < 0.33) {
+                // Sky Blue to Green/Yellow
+                const localRatio = ratio / 0.33;
+                r = Math.floor(56 + localRatio * (234 - 56));
+                g = Math.floor(189 + localRatio * (179 - 189));
+                b = Math.floor(248 - localRatio * (248 - 8));
+            } else if (ratio < 0.66) {
+                // Yellow to Orange
+                const localRatio = (ratio - 0.33) / 0.33;
+                r = Math.floor(234 + localRatio * (249 - 234));
+                g = Math.floor(179 - localRatio * (179 - 115));
+                b = Math.floor(8 + localRatio * (22 - 8));
+            } else {
+                // Orange to Deep Red
+                const localRatio = (ratio - 0.66) / 0.34;
+                r = Math.floor(249 - localRatio * (249 - 225));
+                g = Math.floor(115 - localRatio * 115);
+                b = Math.floor(22 + localRatio * (29 - 22));
+            }
+
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function renderAll() {
+            activeRods.forEach((rod, idx) => renderRod(rod, idx));
+        }
+
+        let lastFrameTime = null;
+
+        function animationLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.1); // Limit delta time
+            lastFrameTime = timestamp;
+
+            if (isHeating) {
+                elapsedTime += dt * 1000;
+                updateStopwatchDisplay();
+                updatePhysics(dt);
+            }
+
+            renderAll();
+            animationFrameId = requestAnimationFrame(animationLoop);
+        }
+
+        function updateStopwatchDisplay() {
+            const totalSeconds = elapsedTime / 1000;
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = Math.floor(totalSeconds % 60);
+            const tenths = Math.floor((totalSeconds % 1) * 10);
+
+            const mStr = String(minutes).padStart(2, '0');
+            const sStr = String(seconds).padStart(2, '0');
+
+            document.getElementById('stopwatch').innerText = `${mStr}:${sStr}.${tenths}`;
+        }
+
+        function toggleHeating() {
+            isHeating = !isHeating;
+
+            const btn = document.getElementById('btn-toggle-heat');
+            const icon = document.getElementById('icon-heat');
+            const text = document.getElementById('text-heat');
+
+            if (isHeating) {
+                btn.className = "bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl shadow flex items-center gap-2 transition text-base animate-pulse";
+                icon.className = "fa-solid fa-pause";
+                text.innerText = "일시 정지";
+            } else {
+                btn.className = "bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-2.5 rounded-xl shadow flex items-center gap-2 transition text-base";
+                icon.className = "fa-solid fa-fire";
+                text.innerText = "가열 재개";
+            }
+        }
+
+        function resetLab() {
+            isHeating = false;
+            elapsedTime = 0;
+            updateStopwatchDisplay();
+
+            const btn = document.getElementById('btn-toggle-heat');
+            const icon = document.getElementById('icon-heat');
+            const text = document.getElementById('text-heat');
+
+            btn.className = "bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-2.5 rounded-xl shadow flex items-center gap-2 transition text-base";
+            icon.className = "fa-solid fa-fire";
+            text.innerText = "가열 시작";
+
+            initLabRods();
+        }
+
+        function changeFlamePower() {
+            flamePower = parseFloat(document.getElementById('select-flame').value) || 2;
+        }
+
+        function switchLabMode(mode) {
+            currentMode = mode;
+
+            const tabBasic = document.getElementById('tab-basic');
+            const tabAdv = document.getElementById('tab-advanced');
+            const tabQuiz = document.getElementById('tab-quiz');
+
+            const labSection = document.getElementById('lab-section');
+            const quizSection = document.getElementById('quiz-section');
+
+            // Reset tab styles
+            [tabBasic, tabAdv, tabQuiz].forEach(tab => {
+                tab.className = "flex-1 min-w-[140px] py-2.5 px-4 rounded-lg font-bold text-sm transition flex items-center justify-center gap-2 bg-slate-100 text-slate-600 hover:bg-slate-200";
+            });
+
+            if (mode === 'basic') {
+                tabBasic.className = "flex-1 min-w-[140px] py-2.5 px-4 rounded-lg font-bold text-sm transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow";
+                labSection.classList.remove('hidden');
+                quizSection.classList.add('hidden');
+                resetLab();
+            } else if (mode === 'advanced') {
+                tabAdv.className = "flex-1 min-w-[140px] py-2.5 px-4 rounded-lg font-bold text-sm transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow";
+                labSection.classList.remove('hidden');
+                quizSection.classList.add('hidden');
+                resetLab();
+            } else if (mode === 'quiz') {
+                tabQuiz.className = "flex-1 min-w-[140px] py-2.5 px-4 rounded-lg font-bold text-sm transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow";
+                labSection.classList.add('hidden');
+                quizSection.classList.remove('hidden');
+                isHeating = false;
+            }
+        }
+
+        function openNoticeModal() {
+            document.getElementById('notice-modal').classList.remove('hidden');
+        }
+
+        function closeNoticeModal() {
+            document.getElementById('notice-modal').classList.add('hidden');
+        }
+
+        // OX Quiz evaluation helper
+        function checkOxAnswer(qNum, userChoice) {
+            const feedbackElem = document.getElementById(`ox-feedback-${qNum}`);
+            if (!feedbackElem) return;
+
+            feedbackElem.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+
+            const answers = {
+                1: { correct: 'X', msg: '정답입니다! (입자는 이동하지 않고 제자리에서 진동만 전해줍니다)' },
+                2: { correct: 'O', msg: '정답입니다! (금속은 열을 전하는 능력이 뛰어납니다)' },
+                3: { correct: 'X', msg: '정답입니다! (두 의자의 온도는 동일하며, 체온을 빼앗아가는 속도가 다를 뿐입니다)' }
+            };
+
+            const item = answers[qNum];
+            if (userChoice === item.correct) {
+                feedbackElem.className = "text-xs font-bold px-2.5 py-1.5 rounded bg-emerald-100 text-emerald-800";
+                feedbackElem.innerText = `⭕ ${item.msg}`;
+            } else {
+                feedbackElem.className = "text-xs font-bold px-2.5 py-1.5 rounded bg-rose-100 text-rose-800";
+                feedbackElem.innerText = `❌ 오답입니다. 다시 생각해 보세요!`;
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            initLabRods();
+            requestAnimationFrame(animationLoop);
+        });
+    </script>
+</body>
+</html>
